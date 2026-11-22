@@ -16,14 +16,14 @@ const garageInsights = (() => {
     const distance = days > 0 && !decrease ? latest.odometer - first.odometer : null;
     return { latest, first: first || null, days, distance, perYear: distance === null ? null : distance / days * 365.25, decrease };
   }
-  function mileageForecast(entries, today, interval) {
+  function mileageForecast(entries, today, interval, afterOdometer = 0) {
     const stats = vehicleStats(entries, today);
     if (!stats.latest || stats.perYear === null || stats.perYear <= 0) return null;
     const todayTime = Date.parse(`${today}T00:00:00Z`);
     const latestTime = Date.parse(`${stats.latest.performed_on}T00:00:00Z`);
     const elapsedDays = (todayTime - latestTime) / dayMs;
     const currentOdometer = stats.latest.odometer + stats.distance * elapsedDays / stats.days;
-    const odometer = (Math.floor(currentOdometer / interval) + 1) * interval;
+    const odometer = (Math.floor(Math.max(currentOdometer, afterOdometer) / interval) + 1) * interval;
     const daysFromLatest = Math.ceil((odometer - stats.latest.odometer) * stats.days / stats.distance);
     const milestoneTime = latestTime + daysFromLatest * dayMs;
     if (!Number.isFinite(milestoneTime) || milestoneTime > Date.parse('9999-12-31T00:00:00Z')) return null;
@@ -91,6 +91,17 @@ const garageInsights = (() => {
     const unknownKm = reminder.due_odometer !== null && !latest;
     return { days, km, status: due ? 'due' : upcoming ? 'upcoming' : unknownKm ? 'unknown' : 'planned' };
   }
+  function compareReminders(a, b) {
+    if (a.due_date !== b.due_date) {
+      if (a.due_date === null) return 1;
+      if (b.due_date === null) return -1;
+      return a.due_date.localeCompare(b.due_date);
+    }
+    if (a.due_odometer === b.due_odometer) return 0;
+    if (a.due_odometer === null) return 1;
+    if (b.due_odometer === null) return -1;
+    return a.due_odometer - b.due_odometer;
+  }
   function overviewReminders(vehicles, entries, reminders, today) {
     const rank = { due: 0, upcoming: 1, unknown: 2, planned: 3 };
     const result = [];
@@ -100,12 +111,12 @@ const garageInsights = (() => {
         result.push({ vehicle, reminder, latest, ...reminderStatus(reminder, latest, today) });
       }
     }
-    result.sort((a, b) => rank[a.status] - rank[b.status]);
+    result.sort((a, b) => rank[a.status] - rank[b.status] || compareReminders(a.reminder, b.reminder));
     return {
       items: result,
       attentionCount: result.filter(item => item.status === 'due' || item.status === 'upcoming').length
     };
   }
-  return { vehicleStats, mileageForecast, annualCost, costPerKilometer, energyCostPerKilometer, mileageSparkline, mileageAxis, reminderStatus, overviewReminders };
+  return { vehicleStats, mileageForecast, annualCost, costPerKilometer, energyCostPerKilometer, mileageSparkline, mileageAxis, reminderStatus, compareReminders, overviewReminders };
 })();
 if (typeof module !== 'undefined') module.exports = garageInsights;

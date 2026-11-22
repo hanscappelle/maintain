@@ -151,7 +151,7 @@
   "odometerReadingMissing": "Kilometerstand ontbreekt",
   "maintenanceScheduled": "Nog geen werkzaamheden gepland.",
   "suggestedService": "Voorgesteld onderhoud",
-  "suggestedServiceDetails": "Geschat volgend interval: {odometer} km rond {date}. Controleer en bewaar om dit aan je planning toe te voegen.",
+  "suggestedServiceDetails": "Geschat interval: {odometer} km rond {date}. Dit volgt op de hoogste geplande kilometerstand; plannen met alleen een datum tellen niet mee. Controleer en bewaar om dit aan je planning toe te voegen.",
   "reviewSuggestedService": "Voorstel bekijken",
   "serviceIntervalTitle": "Onderhoudsinterval",
   "completed": "Afgehandeld",

@@ -222,39 +222,20 @@ function statusBadge(status) {
     unknown: appText('odometerReadingMissing')
   }[status]);
 }
-function vehicleMileageForecast(vehicle, entries, day) {
+function vehicleMileageForecast(vehicle, entries, day, afterOdometer = 0) {
   if (vehicle.archived || entries.some(entry => entry.performed_on > day)) return null;
-  return garageInsights.mileageForecast(entries, day, vehicle.service_interval_km);
+  return garageInsights.mileageForecast(entries, day, vehicle.service_interval_km, afterOdometer);
 }
 function renderReminders(vehicle) {
   const list = $('#reminders-list');
   list.replaceChildren();
   if (!state.reminders.length) {
     list.append(element('p', 'overview-empty', appText('maintenanceScheduled')));
-    const forecast = vehicleMileageForecast(vehicle, state.entries, today());
-    if (forecast && forecast.odometer <= 4294967295) {
-      const row = element('div', 'overview-row'), info = element('div');
-      info.append(
-        element('strong', '', appText('suggestedService')),
-        element('p', '', appText('suggestedServiceDetails', {
-          odometer: formatNumber(forecast.odometer), date: formatDate(forecast.date)
-        }))
-      );
-      const button = element('button', 'overview-vehicle-button', appText('reviewSuggestedService'));
-      button.type = 'button';
-      button.addEventListener('click', () => openReminder(null, {
-        title: appText('serviceIntervalTitle'),
-        due_date: forecast.date,
-        due_odometer: forecast.odometer
-      }));
-      row.append(info, button);
-      list.append(row);
-    }
-    return;
   }
-  const latest = garageInsights.vehicleStats(state.entries, today()).latest;
-  for (const reminder of state.reminders) {
-    const details = reminderDetails(reminder, latest, today());
+  const day = today();
+  const latest = garageInsights.vehicleStats(state.entries, day).latest;
+  for (const reminder of [...state.reminders].sort(garageInsights.compareReminders)) {
+    const details = reminderDetails(reminder, latest, day);
     const row = element('div', 'overview-row'), info = element('div');
     info.append(element('strong', '', reminder.title), statusBadge(details.status), element('p', '', details.text));
     const buttons = element('div', 'row-actions');
@@ -270,6 +251,27 @@ function renderReminders(vehicle) {
       buttons.append(button);
     }
     row.append(info, buttons);
+    list.append(row);
+  }
+  const highestPlannedMileage = state.reminders.reduce((highest, reminder) =>
+    reminder.due_odometer === null ? highest : Math.max(highest, reminder.due_odometer), 0);
+  const forecast = vehicleMileageForecast(vehicle, state.entries, day, highestPlannedMileage);
+  if (forecast && forecast.odometer <= 4294967295) {
+    const row = element('div', 'overview-row'), info = element('div');
+    info.append(
+      element('strong', '', appText('suggestedService')),
+      element('p', '', appText('suggestedServiceDetails', {
+        odometer: formatNumber(forecast.odometer), date: formatDate(forecast.date)
+      }))
+    );
+    const button = element('button', 'overview-vehicle-button', appText('reviewSuggestedService'));
+    button.type = 'button';
+    button.addEventListener('click', () => openReminder(null, {
+      title: appText('serviceIntervalTitle'),
+      due_date: forecast.date,
+      due_odometer: forecast.odometer
+    }));
+    row.append(info, button);
     list.append(row);
   }
 }

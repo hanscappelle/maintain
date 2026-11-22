@@ -151,7 +151,7 @@
   "odometerReadingMissing": "Odometer reading missing",
   "maintenanceScheduled": "No maintenance scheduled yet.",
   "suggestedService": "Suggested service",
-  "suggestedServiceDetails": "Estimated next interval: {odometer} km around {date}. Review and save to add it to your schedule.",
+  "suggestedServiceDetails": "Estimated interval: {odometer} km around {date}. This follows the highest planned mileage; date-only plans are not considered. Review and save to add it to your schedule.",
   "reviewSuggestedService": "Review suggestion",
   "serviceIntervalTitle": "Service interval",
   "completed": "Completed",

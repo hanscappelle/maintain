@@ -151,7 +151,7 @@
   "odometerReadingMissing": "Relevé du compteur manquant",
   "maintenanceScheduled": "Aucun entretien planifié pour le moment.",
   "suggestedService": "Entretien suggéré",
-  "suggestedServiceDetails": "Prochain intervalle estimé : {odometer} km vers le {date}. Vérifiez et enregistrez pour l’ajouter au planning.",
+  "suggestedServiceDetails": "Intervalle estimé : {odometer} km vers le {date}. Il suit le kilométrage planifié le plus élevé ; les entretiens avec une date seule ne sont pas pris en compte. Vérifiez et enregistrez pour l’ajouter au planning.",
   "reviewSuggestedService": "Voir la suggestion",
   "serviceIntervalTitle": "Intervalle d’entretien",
   "completed": "Terminé",

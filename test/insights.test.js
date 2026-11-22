@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { vehicleStats, mileageForecast, annualCost, costPerKilometer, energyCostPerKilometer, mileageSparkline, mileageAxis, reminderStatus, overviewReminders } = require('../public/insights');
+const { vehicleStats, mileageForecast, annualCost, costPerKilometer, energyCostPerKilometer, mileageSparkline, mileageAxis, reminderStatus, compareReminders, overviewReminders } = require('../public/insights');
 
 test('kilometerstatistiek gebruikt chronologie en negeert toekomstige registraties', () => {
   const entries = [
@@ -30,6 +30,18 @@ test('kilometervoorspelling schat de volgende mijlpaal op basis van het jaargemi
   assert.deepEqual(mileageForecast(entries, '2026-01-01', 5000), {
     odometer: 15000,
     date: '2026-05-27'
+  });
+  assert.deepEqual(mileageForecast(entries, '2026-01-01', 5000, 14500), {
+    odometer: 15000,
+    date: '2026-05-27'
+  });
+  assert.deepEqual(mileageForecast(entries, '2026-01-01', 5000, 15000), {
+    odometer: 20000,
+    date: '2026-11-26'
+  });
+  assert.deepEqual(mileageForecast(entries, '2026-01-01', 5000, 20000), {
+    odometer: 25000,
+    date: '2027-05-27'
   });
   assert.equal(mileageForecast(entries, '2027-01-01', 10000).odometer, 100000);
   assert.equal(mileageForecast(entries.slice(0, 2), '2027-01-01', 5000).odometer, 25000);
@@ -148,6 +160,41 @@ test('dashboard toont alle geplande werkzaamheden en telt alleen naderend of ber
   assert.deepEqual(overview.items.map(item => item.reminder.title), ['Vandaag', 'Bijna', 'Onbekend', 'Later']);
   assert.equal(overview.attentionCount, 2);
   assert.deepEqual(overviewReminders([], [], [], '2026-01-01'), { items: [], attentionCount: 0 });
+});
+
+test('geplande werkzaamheden sorteren op datum en kilometerstand met ontbrekende waarden achteraan', () => {
+  const reminders = [
+    { title: 'Alleen km hoog', due_date: null, due_odometer: 20000 },
+    { title: 'Zelfde datum zonder km', due_date: '2026-03-01', due_odometer: null },
+    { title: 'Later', due_date: '2026-04-01', due_odometer: 10 },
+    { title: 'Zelfde datum hoog', due_date: '2026-03-01', due_odometer: 10000 },
+    { title: 'Alleen km laag', due_date: null, due_odometer: 0 },
+    { title: 'Eerder', due_date: '2026-02-01', due_odometer: null },
+    { title: 'Zelfde datum laag', due_date: '2026-03-01', due_odometer: 0 }
+  ];
+  assert.deepEqual([...reminders].sort(compareReminders).map(item => item.title), [
+    'Eerder', 'Zelfde datum laag', 'Zelfde datum hoog', 'Zelfde datum zonder km',
+    'Later', 'Alleen km laag', 'Alleen km hoog'
+  ]);
+  assert.equal(compareReminders(reminders[0], { ...reminders[0] }), 0);
+});
+
+test('dashboard bewaart statusvolgorde en sorteert binnen elke status op datum en kilometerstand', () => {
+  const vehicles = [{ id: 1, name: 'Auto' }];
+  const entries = [{ id: 1, vehicle_id: 1, performed_on: '2026-01-01', odometer: 10000 }];
+  const reminders = [
+    { id: 1, vehicle_id: 1, title: 'Later', due_date: '2027-01-01', due_odometer: 50000 },
+    { id: 2, vehicle_id: 1, title: 'Bereikt op km', due_date: null, due_odometer: 9000 },
+    { id: 3, vehicle_id: 1, title: 'Bereikt op datum', due_date: '2025-12-01', due_odometer: null },
+    { id: 4, vehicle_id: 1, title: 'Binnenkort hoog', due_date: '2026-01-20', due_odometer: 10800 },
+    { id: 5, vehicle_id: 1, title: 'Binnenkort laag', due_date: '2026-01-20', due_odometer: 10500 },
+    { id: 6, vehicle_id: 1, title: 'Binnenkort zonder km', due_date: '2026-01-20', due_odometer: null }
+  ];
+  const overview = overviewReminders(vehicles, entries, reminders, '2026-01-01');
+  assert.deepEqual(overview.items.map(item => item.reminder.title), [
+    'Bereikt op datum', 'Bereikt op km', 'Binnenkort laag', 'Binnenkort hoog', 'Binnenkort zonder km', 'Later'
+  ]);
+  assert.equal(overview.attentionCount, 5);
 });
 
 test('zelfde datum of dalende teller leveren geen misleidend gemiddelde', () => {
