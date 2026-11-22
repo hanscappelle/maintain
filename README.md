@@ -54,6 +54,8 @@ Choose **Archive** on a vehicle page when you no longer want to actively track t
 
 Under **Scheduled work** on the vehicle page, set a date, mileage, or both. The dashboard shows scheduled work for active vehicles, with reached and approaching work at the top. Work approaches within 30 days or 1,000 km; the **Attention needed** counter counts only approaching and reached work. The first reached threshold counts. Mileage is the most recently recorded reading up to today, not a prediction of the current reading. Without a mileage registration, a mileage threshold cannot be assessed; this work is shown separately and is not counted as approaching. These are not automatic notifications or maintenance advice; open the app to view them. After **Completed**, the work disappears from the plan; if desired, create a separate maintenance registration and plan the next service.
 
+When an active vehicle has no scheduled work and the mileage chart has a usable projection, a suggested service appears with the next interval milestone and its estimated date. Choose **Review suggestion** to open a prefilled form, adjust it if needed, and save it to add it to the schedule. The suggestion is not saved or counted until confirmed. The estimated date and mileage become ordinary scheduled thresholds, so whichever is reached first determines the status. The suggestion is not vehicle-specific maintenance advice.
+
 ### Features available in some other vehicle apps
 
 Garageboek focuses on maintenance history and local data ownership. Compared with apps such as [Drivvo](https://www.drivvo.com/en/) and [Simply Auto](https://simplyauto.app/), it does not currently provide:

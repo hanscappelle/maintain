@@ -199,7 +199,7 @@ async function loadSelected() {
   renderHistory();
   renderChart(vehicle);
   renderNotes();
-  renderReminders();
+  renderReminders(vehicle);
   $('#dashboard').hidden = false;
 }
 function reminderDetails(reminder, latest, day) {
@@ -222,11 +222,34 @@ function statusBadge(status) {
     unknown: appText('odometerReadingMissing')
   }[status]);
 }
-function renderReminders() {
+function vehicleMileageForecast(vehicle, entries, day) {
+  if (vehicle.archived || entries.some(entry => entry.performed_on > day)) return null;
+  return garageInsights.mileageForecast(entries, day, vehicle.service_interval_km);
+}
+function renderReminders(vehicle) {
   const list = $('#reminders-list');
   list.replaceChildren();
   if (!state.reminders.length) {
     list.append(element('p', 'overview-empty', appText('maintenanceScheduled')));
+    const forecast = vehicleMileageForecast(vehicle, state.entries, today());
+    if (forecast && forecast.odometer <= 4294967295) {
+      const row = element('div', 'overview-row'), info = element('div');
+      info.append(
+        element('strong', '', appText('suggestedService')),
+        element('p', '', appText('suggestedServiceDetails', {
+          odometer: formatNumber(forecast.odometer), date: formatDate(forecast.date)
+        }))
+      );
+      const button = element('button', 'overview-vehicle-button', appText('reviewSuggestedService'));
+      button.type = 'button';
+      button.addEventListener('click', () => openReminder(null, {
+        title: appText('serviceIntervalTitle'),
+        due_date: forecast.date,
+        due_odometer: forecast.odometer
+      }));
+      row.append(info, button);
+      list.append(row);
+    }
     return;
   }
   const latest = garageInsights.vehicleStats(state.entries, today()).latest;
@@ -531,9 +554,7 @@ function renderChart(vehicle) {
   }
   const points = [...state.entries].reverse();
   const day = today();
-  const forecast = vehicle.archived || points.some(point => point.performed_on > day)
-    ? null
-    : garageInsights.mileageForecast(state.entries, day, vehicle.service_interval_km);
+  const forecast = vehicleMileageForecast(vehicle, state.entries, day);
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 900 240');
@@ -645,10 +666,10 @@ function openNote(note = null) {
   fillForm($('#note-form'), note || {});
   $('#note-dialog').showModal();
 }
-function openReminder(reminder = null) {
+function openReminder(reminder = null, defaults = {}) {
   state.editingReminder = reminder?.id ?? null;
   $('#reminder-dialog-title').textContent = appText(reminder ? 'editMaintenance2' : 'scheduleMaintenance');
-  fillForm($('#reminder-form'), reminder || {});
+  fillForm($('#reminder-form'), reminder || defaults);
   $('#reminder-dialog').showModal();
 }
 async function submitForm(form, save, dialog, afterSave) {
