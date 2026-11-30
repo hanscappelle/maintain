@@ -468,6 +468,7 @@ $('#show-overview').addEventListener('click', async () => {
   try { clearError(); await loadSelected(); rememberView(); } catch (error) { showError(error.message); }
 });
 function renderNotes() {
+  const previewCharacterLimit = 200;
   const grid = $('#notes-grid');
   grid.replaceChildren();
   $('#notes-empty').hidden = state.notes.length > 0;
@@ -501,7 +502,19 @@ function renderNotes() {
     header.append(linkedText('h4', '', note.title), menu);
     card.append(header);
     if (note.important) card.append(element('span', 'note-important-label', appText('important2')));
-    card.append(linkedText('p', '', note.content));
+    card.append(linkedText('p', 'note-content', note.content));
+    if (Array.from(note.content).length > previewCharacterLimit) {
+      card.classList.add('truncated');
+      const readMore = element('button', 'note-read-more', appText('readMore'));
+      readMore.type = 'button';
+      readMore.setAttribute('aria-expanded', 'false');
+      readMore.addEventListener('click', () => {
+        const expanded = card.classList.toggle('expanded');
+        readMore.textContent = appText(expanded ? 'readLess' : 'readMore');
+        readMore.setAttribute('aria-expanded', String(expanded));
+      });
+      card.append(readMore);
+    }
     grid.append(card);
   }
 }

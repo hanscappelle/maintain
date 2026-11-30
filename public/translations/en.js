@@ -161,6 +161,8 @@
   "removeImportant": "Remove important marker",
   "markImportant": "Mark as important",
   "important2": "★ Important",
+  "readMore": "Read more",
+  "readLess": "Read less",
   "viewVehicle": "View vehicle",
   "viewVehicleNote": "View vehicle for note {title}",
   "activeVehiclesAddVehicle": "No active vehicles. Add a vehicle or restore one from the archive.",

@@ -161,6 +161,8 @@
   "removeImportant": "Belangrijkmarkering verwijderen",
   "markImportant": "Markeren als belangrijk",
   "important2": "★ Belangrijk",
+  "readMore": "Lees meer",
+  "readLess": "Lees minder",
   "viewVehicle": "Bekijk voertuig",
   "viewVehicleNote": "Bekijk voertuig voor notitie {title}",
   "activeVehiclesAddVehicle": "Geen actieve voertuigen. Voeg een voertuig toe of zet er een terug uit het archief.",
