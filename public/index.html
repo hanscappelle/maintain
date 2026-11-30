@@ -15,7 +15,7 @@
       document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
   <script src="translations/nl.js?v=7" defer></script>
   <script src="translations/fr.js?v=6" defer></script>
   <script src="translations/en.js?v=7" defer></script>
@@ -26,7 +26,7 @@
   <script src="insights.js?v=9" defer></script>
   <script src="download.js" defer></script>
   <script src="links.js" defer></script>
-  <script src="app.js?v=17" defer></script>
+  <script src="app.js?v=19" defer></script>
 </head>
 <body>
   <div class="app">
@@ -73,7 +73,7 @@
           <div class="stat"><span data-i18n="logbookEntries"></span><strong id="stat-count">0</strong><small data-i18n="maintenanceObservations"></small></div>
           <div class="stat"><span data-i18n="maintenance"></span><strong id="stat-date">—</strong><small data-i18n="mostRecent"></small></div>
         </section>
-        <section class="panel chart-panel"><div class="panel-heading"><div><span class="eyebrow" data-i18n="insights"></span><h3 data-i18n="mileageTime"></h3><p data-i18n="odometerReadings"></p></div><span class="chart-badge"><span></span> <span data-i18n="odometerReading2"></span></span></div><div id="chart" class="chart" aria-label="Grafiek van kilometerstanden doorheen de tijd" data-i18n-aria-label="chartOdometer"></div></section>
+        <section class="panel chart-panel"><div class="panel-heading"><div><span class="eyebrow" data-i18n="insights"></span><h3 data-i18n="mileageTime"></h3><p data-i18n="odometerReadings"></p></div><span class="chart-badge"><span></span> <span data-i18n="odometerReading2"></span></span></div><div id="chart-zoom-controls" class="chart-zoom" role="group" data-i18n-aria-label="chartZoomControls" hidden><button type="button" data-chart-zoom="out" data-i18n-aria-label="zoomOut" title="Zoom out" data-i18n-title="zoomOut">−</button><span id="chart-zoom-level" aria-live="polite">100%</span><button type="button" data-chart-zoom="reset" data-i18n-aria-label="resetZoom" title="Reset zoom" data-i18n-title="resetZoom">100%</button><button type="button" data-chart-zoom="in" data-i18n-aria-label="zoomIn" title="Zoom in" data-i18n-title="zoomIn">+</button></div><div id="chart" class="chart" aria-label="Grafiek van kilometerstanden doorheen de tijd" data-i18n-aria-label="chartOdometer"></div></section>
         <section class="panel consumption-panel" aria-labelledby="consumption-title">
           <div class="panel-heading"><div><span class="eyebrow" data-i18n="consumption"></span><h3 id="consumption-title" data-i18n="averageConsumption"></h3><p data-i18n="enterAverage"></p></div></div>
           <form id="vehicle-consumption-form">

@@ -163,3 +163,4 @@ html[data-theme="dark"] .energy-preview{color:#c1d0c2}
   .sidebar-content #vehicle-list,.sidebar-content #archive-list{overflow:visible}
   .sidebar-bottom{display:none}
 }
+.chart-zoom{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:12px;color:#64736a;font-size:12px}.chart-zoom[hidden]{display:none}.chart-zoom button{min-width:36px;height:36px;padding:0 10px;border:1px solid #dfe6dc;border-radius:8px;background:#fff;color:#31443a;font-size:16px;font-weight:600;touch-action:manipulation}.chart-zoom button:disabled{opacity:.45;cursor:default}.chart-zoom #chart-zoom-level{min-width:42px;text-align:center;font-variant-numeric:tabular-nums}.chart{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}.chart svg{max-width:none;display:block}html[data-theme="dark"] .chart-zoom{color:#a2afa5}html[data-theme="dark"] .chart-zoom button{background:#252e28;border-color:#3a473d;color:#d4dfd5}

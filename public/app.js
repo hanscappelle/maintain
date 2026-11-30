@@ -550,10 +550,18 @@ function renderHistory() {
 function renderChart(vehicle) {
   const container = $('#chart');
   container.replaceChildren();
+  chartZoomLevel = 1;
+  if (container.style) container.style.removeProperty('height');
+  if (container.dataset) delete container.dataset.baseHeight;
+  container.scrollLeft = 0;
+  const zoomControls = document.querySelector?.('#chart-zoom-controls');
   if (!state.entries.length) {
+    if (zoomControls) zoomControls.hidden = true;
     container.append(element('div', 'chart-empty', appText('addMaintenanceSee')));
+    updateChartZoomControls();
     return;
   }
+  if (zoomControls) zoomControls.hidden = false;
   const points = [...state.entries].reverse();
   const day = today();
   const forecast = vehicleMileageForecast(vehicle, state.entries, day);
@@ -633,6 +641,42 @@ function renderChart(vehicle) {
   add('text', { x: minTime === maxTime ? 470 : 75, y: 225, 'text-anchor': minTime === maxTime ? 'middle' : 'start', fill: '#9daaa1', 'font-size': 11 }, formatDate(points[0].performed_on));
   if (minTime !== maxTime) add('text', { x: 865, y: 225, 'text-anchor': 'end', fill: '#9daaa1', 'font-size': 11 }, formatDate(forecast ? forecast.date : points.at(-1).performed_on));
   container.append(svg);
+  updateChartZoomControls();
+}
+let chartZoomLevel = 1;
+function updateChartZoomControls() {
+  const zoomOut = document.querySelector?.('[data-chart-zoom="out"]');
+  const reset = document.querySelector?.('[data-chart-zoom="reset"]');
+  const zoomIn = document.querySelector?.('[data-chart-zoom="in"]');
+  const level = document.querySelector?.('#chart-zoom-level');
+  if (zoomOut) zoomOut.disabled = chartZoomLevel <= 1;
+  if (reset) reset.disabled = chartZoomLevel === 1;
+  if (zoomIn) zoomIn.disabled = chartZoomLevel >= 3;
+  if (level) level.textContent = `${Math.round(chartZoomLevel * 100)}%`;
+}
+function setChartZoom(direction) {
+  const container = $('#chart');
+  const svg = container.querySelector('svg');
+  if (!svg) return;
+  if (direction === 'reset') chartZoomLevel = 1;
+  else chartZoomLevel = Math.min(3, Math.max(1, chartZoomLevel + (direction === 'in' ? 0.5 : -0.5)));
+  if (chartZoomLevel === 1) {
+    svg.style.width = '100%';
+    svg.style.height = '100%';
+    svg.style.marginTop = '0';
+    delete container.dataset.baseHeight;
+    container.scrollLeft = 0;
+  } else {
+    const baseHeight = Number(container.dataset.baseHeight) || container.clientHeight;
+    container.dataset.baseHeight = String(baseHeight);
+    svg.style.width = `${chartZoomLevel * 100}%`;
+    svg.style.height = `${chartZoomLevel * 100}%`;
+    svg.style.marginTop = `${-baseHeight * (chartZoomLevel - 1) / 2}px`;
+  }
+  updateChartZoomControls();
+}
+for (const button of document.querySelectorAll?.('[data-chart-zoom]') ?? []) {
+  button.addEventListener('click', () => setChartZoom(button.dataset.chartZoom));
 }
 function fillForm(form, data) {
   form.reset();
