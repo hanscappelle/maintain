@@ -56,7 +56,7 @@
   "odometerReading": "DERNIER RELEVÉ DU COMPTEUR",
   "accordingEntry": "selon la dernière entrée",
   "logbookEntries": "ENTRÉES DU CARNET",
-  "maintenance": "DERNIER ENTRETIEN",
+  "maintenance": "DERNIÈRE ENTRÉE",
   "mostRecent": "entrée la plus récente",
   "insights": "ANALYSE",
   "mileageTime": "Évolution du kilométrage",

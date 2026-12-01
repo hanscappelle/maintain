@@ -736,6 +736,12 @@ function openMaintenance(entry = null) {
   state.editingEntry = entry?.id ?? null;
   $('#maintenance-dialog-title').textContent = appText(entry ? 'editMaintenance' : 'addMaintenance');
   fillForm($('#maintenance-form'), entry || { performed_on: today() });
+  const latest = entry ? null : state.entries[0];
+  const hint = $('#maintenance-odometer-hint');
+  hint.hidden = !latest;
+  hint.textContent = latest
+    ? appText('readingKm2', { odometer: formatNumber(latest.odometer), date: formatDate(latest.performed_on) })
+    : '';
   $('#maintenance-dialog').showModal();
 }
 function openNote(note = null) {

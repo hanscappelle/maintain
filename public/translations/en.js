@@ -56,7 +56,7 @@
   "odometerReading": "LATEST ODOMETER READING",
   "accordingEntry": "according to the latest entry",
   "logbookEntries": "LOGBOOK ENTRIES",
-  "maintenance": "LATEST MAINTENANCE",
+  "maintenance": "LATEST ENTRY",
   "mostRecent": "most recent entry",
   "insights": "INSIGHTS",
   "mileageTime": "Mileage over time",

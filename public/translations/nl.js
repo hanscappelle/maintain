@@ -56,7 +56,7 @@
   "odometerReading": "LAATSTE KILOMETERSTAND",
   "accordingEntry": "volgens laatste registratie",
   "logbookEntries": "LOGBOEKREGISTRATIES",
-  "maintenance": "LAATSTE ONDERHOUD",
+  "maintenance": "LAATSTE REGISTRATIE",
   "mostRecent": "meest recente registratie",
   "insights": "INZICHT",
   "mileageTime": "Kilometerverloop",
