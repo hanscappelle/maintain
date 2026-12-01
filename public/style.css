@@ -138,6 +138,7 @@ html[data-theme="dark"] .energy-preview{color:#c1d0c2}
 .stat{min-width:0}
 .stat>span,.stat strong,.stat small{overflow-wrap:anywhere}
 .panel-heading>div{min-width:0}
+.collapsible-panel-header{display:flex;align-items:flex-start;gap:12px}.collapsible-panel-header>.panel-heading{flex:1;min-width:0}.panel-toggle{flex:none;width:36px;height:36px;border:1px solid #dfe6dc;border-radius:8px;background:#fff;color:#40534a;font-size:20px;line-height:1}.panel-toggle:hover{background:#f4f7f2}.panel-toggle:focus-visible{outline:2px solid #527d5b;outline-offset:2px}html[data-theme="dark"] .panel-toggle{background:#252e28;border-color:#3a473d;color:#d4dfd5}html[data-theme="dark"] .panel-toggle:hover{background:#344139}
 .panel-heading h3,.panel-heading p{overflow-wrap:anywhere}
 .overview-mileage-grid .overview-mileage-card{aspect-ratio:auto;min-height:240px;overflow:visible}
 .overview-mileage-grid .overview-mileage-info{width:100%;min-width:0;flex:1}

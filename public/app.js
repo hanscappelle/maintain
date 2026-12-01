@@ -83,6 +83,53 @@ function element(tag, className, text) {
   if (text !== undefined) el.textContent = text;
   return el;
 }
+function initializeVehiclePanels() {
+  for (const [index, panel] of Array.from(document.querySelectorAll('#dashboard > section.panel')).entries()) {
+    const heading = panel.querySelector(':scope > .panel-heading');
+    const titleElement = heading.querySelector('h3');
+    const title = titleElement.textContent;
+    const storageKey = `garageboek.panel.${titleElement.getAttribute('data-i18n')}`;
+    const header = element('div', 'collapsible-panel-header');
+    const body = element('div', 'collapsible-panel-body');
+    body.id = `vehicle-panel-body-${index}`;
+    try {
+      const saved = window.sessionStorage.getItem(storageKey);
+      if (saved !== null && saved !== 'collapsed' && saved !== 'expanded') {
+        throw new Error(appText('invalidPanelState'));
+      }
+      body.hidden = saved === 'collapsed';
+    } catch (error) {
+      showError(appText('readPanelState', { error: error.message }));
+    }
+    for (const child of Array.from(panel.children)) {
+      if (child !== heading) body.append(child);
+    }
+    const toggle = element('button', 'panel-toggle', '−');
+    toggle.type = 'button';
+    toggle.setAttribute('aria-controls', body.id);
+    function updateToggle() {
+      const expanded = !body.hidden;
+      const label = appText(expanded ? 'collapsePanel' : 'expandPanel', { title });
+      toggle.textContent = expanded ? '−' : '+';
+      toggle.setAttribute('aria-expanded', String(expanded));
+      toggle.setAttribute('aria-label', label);
+      toggle.title = label;
+    }
+    toggle.addEventListener('click', () => {
+      body.hidden = !body.hidden;
+      updateToggle();
+      try {
+        window.sessionStorage.setItem(storageKey, body.hidden ? 'collapsed' : 'expanded');
+      } catch (error) {
+        showError(appText('savePanelState', { error: error.message }));
+      }
+    });
+    updateToggle();
+    header.append(heading, toggle);
+    panel.append(header, body);
+  }
+}
+initializeVehiclePanels();
 function linkedText(tag, className, text) {
   const node = element(tag, className);
   for (const part of splitLinks(text)) {
