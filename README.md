@@ -32,6 +32,8 @@ The chart uses the exact date and mileage of each registration and uses round in
 
 When adding a maintenance record, the most recent recorded mileage and its date are shown as a hint. This follows the history order, including future-dated records; the mileage field remains empty until you enter a value.
 
+The separate maintenance-cost chart shows each recorded cost, including zero and future-dated entries, in chronological order. Entries without a cost are omitted. Bars are spaced by entry, not by elapsed time; expand the list below the chart for exact dates, descriptions, and amounts.
+
 In the **Average consumption and energy cost** box, you can enter the average consumption and fuel price per liter or electricity price per kWh for each vehicle. Changes are saved automatically while you type. The energy cost per 100 km is calculated as soon as both values are entered. It is included, together with maintenance costs, in the total cost per kilometer.
 
 Deleting a vehicle also permanently removes all associated maintenance history, vehicle notes, and scheduled work.

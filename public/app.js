@@ -198,6 +198,7 @@ async function loadSelected() {
   $('#stat-date').textContent = entries.length ? formatDate(entries[0].performed_on) : '—';
   renderHistory();
   renderChart(vehicle);
+  renderCostChart();
   renderNotes();
   renderReminders(vehicle);
   $('#dashboard').hidden = false;
@@ -578,6 +579,62 @@ function renderHistory() {
     row.append(date, work, km, cost, actions);
     body.append(row);
   }
+}
+function renderCostChart() {
+  const container = $('#cost-chart');
+  const details = $('#cost-chart-details');
+  const list = $('#cost-chart-list');
+  container.replaceChildren();
+  list.replaceChildren();
+  const entries = state.entries.filter(entry => entry.cost !== null).reverse();
+  details.hidden = entries.length === 0;
+  if (!entries.length) {
+    container.append(element('div', 'chart-empty', appText('noRecordedCosts')));
+    return;
+  }
+
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  const width = Math.max(900, 150 + entries.length * 40);
+  svg.setAttribute('viewBox', `0 0 ${width} 240`);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', appText('costChartDescription', { count: entries.length }));
+  if (width > 900) svg.style.minWidth = `${width}px`;
+  const add = (tag, attrs, content) => {
+    const node = document.createElementNS(ns, tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    if (content !== undefined) node.textContent = content;
+    svg.append(node);
+    return node;
+  };
+  const maxCost = entries.reduce((max, entry) => Math.max(max, Number(entry.cost)), 0);
+  const scale = maxCost || 1;
+  for (const value of maxCost ? [0, maxCost] : [0]) {
+    const y = 190 - value / scale * 165;
+    add('line', { x1: 125, x2: width - 25, y1: y, y2: y, stroke: '#edf1ec' });
+    add('text', { x: 115, y: y + 4, 'text-anchor': 'end', fill: '#9daaa1', 'font-size': 11 }, formatCurrency(value));
+  }
+  const slot = (width - 150) / entries.length;
+  entries.forEach((entry, index) => {
+    const amount = Number(entry.cost);
+    const height = amount === 0 ? 2 : amount / scale * 165;
+    const label = appText('costChartEntry', {
+      date: formatDate(entry.performed_on), title: entry.title, cost: formatCurrency(amount)
+    });
+    const bar = add('rect', {
+      x: 125 + slot * index + slot * 0.15, y: 190 - height,
+      width: slot * 0.7, height, fill: '#6f9c6d'
+    });
+    const title = document.createElementNS(ns, 'title');
+    title.textContent = label;
+    bar.append(title);
+    list.append(element('li', '', label));
+  });
+  add('text', { x: 125, y: 225, 'text-anchor': 'start', fill: '#9daaa1', 'font-size': 11 }, formatDate(entries[0].performed_on));
+  if (entries.length > 1) {
+    add('text', { x: width - 25, y: 225, 'text-anchor': 'end', fill: '#9daaa1', 'font-size': 11 }, formatDate(entries.at(-1).performed_on));
+  }
+  container.append(svg);
 }
 function renderChart(vehicle) {
   const container = $('#chart');
