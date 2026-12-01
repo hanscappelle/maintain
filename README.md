@@ -26,7 +26,7 @@ The web interface is available in Dutch, English, and French. English is the def
 
 Create a vehicle first. Select it in the sidebar and add maintenance. The last selected view (the general dashboard or a vehicle) is remembered in the browser and restored after a refresh. If the last selected vehicle no longer exists, the first available vehicle is selected. The view and vehicle selection are not included in the JSON backup.
 
-Use the menu button beside the logo to collapse or expand the sidebar. In the collapsed sidebar, vehicle buttons remain visible with initials; hover over a button to see the full name.
+Use the menu button beside the logo to collapse or expand the sidebar. Its state is remembered for the current browser tab's session, including after reloads, and is not included in backups. In the collapsed sidebar, vehicle buttons remain visible with initials; hover over a button to see the full name.
 
 On a vehicle page, use the minus or plus button in a panel heading to collapse or expand that panel. Panel states apply across all vehicles and are remembered for the current browser tab's session, including after reloads; headings and their action buttons remain available. Panel states are not included in backups.
 

@@ -65,17 +65,35 @@ function rememberView() {
     showError(appText('rememberView', { error: error.message }));
   }
 }
-$('#sidebar-toggle').addEventListener('click', event => {
-  const button = event.currentTarget;
-  const expanded = button.getAttribute('aria-expanded') === 'true';
-  $('#sidebar-heading').hidden = expanded;
-  $('#archive-heading').hidden = expanded || !state.vehicles.some(v => v.archived);
-  $('#sidebar-bottom').hidden = expanded;
-  document.querySelector('.sidebar').classList.toggle('collapsed', expanded);
-  button.setAttribute('aria-expanded', String(!expanded));
-  const label = appText(expanded ? 'expandSidebar' : 'collapseSidebar');
+function setSidebarCollapsed(collapsed) {
+  const button = $('#sidebar-toggle');
+  $('#sidebar-heading').hidden = collapsed;
+  $('#archive-heading').hidden = collapsed || !state.vehicles.some(v => v.archived);
+  $('#sidebar-bottom').hidden = collapsed;
+  document.querySelector('.sidebar').classList.toggle('collapsed', collapsed);
+  button.setAttribute('aria-expanded', String(!collapsed));
+  const label = appText(collapsed ? 'expandSidebar' : 'collapseSidebar');
   button.setAttribute('aria-label', label);
   button.title = label;
+}
+const SIDEBAR_SESSION_KEY = 'garageboek.sidebar';
+try {
+  const saved = window.sessionStorage.getItem(SIDEBAR_SESSION_KEY);
+  if (saved !== null && saved !== 'collapsed' && saved !== 'expanded') {
+    throw new Error(appText('invalidSidebarState'));
+  }
+  setSidebarCollapsed(saved === 'collapsed');
+} catch (error) {
+  showError(appText('readSidebarState', { error: error.message }));
+}
+$('#sidebar-toggle').addEventListener('click', event => {
+  const collapsed = event.currentTarget.getAttribute('aria-expanded') === 'true';
+  setSidebarCollapsed(collapsed);
+  try {
+    window.sessionStorage.setItem(SIDEBAR_SESSION_KEY, collapsed ? 'collapsed' : 'expanded');
+  } catch (error) {
+    showError(appText('saveSidebarState', { error: error.message }));
+  }
 });
 function element(tag, className, text) {
   const el = document.createElement(tag);
