@@ -59,3 +59,18 @@ test('all locales contain the same keys and preserve placeholders', () => {
     }
   }
 });
+
+test('translation scripts use fresh, matching cache keys for the note archive release', () => {
+  const html = readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  const oldVersions = { nl: '8', en: '8', fr: '7' };
+  const prematurelyPublishedVersions = { nl: '9', en: '9', fr: '8' };
+  const versions = [];
+  for (const locale of Object.keys(translations)) {
+    const match = html.match(new RegExp(`src="translations/${locale}\\.js\\?v=([^"]+)"`));
+    assert.ok(match, `${locale} translation script needs a cache key`);
+    assert.notEqual(match[1], oldVersions[locale]);
+    assert.notEqual(match[1], prematurelyPublishedVersions[locale]);
+    versions.push(match[1]);
+  }
+  assert.equal(new Set(versions).size, 1);
+});

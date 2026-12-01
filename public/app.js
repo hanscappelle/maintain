@@ -422,7 +422,7 @@ function renderOverview() {
   for (const vehicle of activeVehicles) {
     const entries = data.maintenance.filter(entry => entry.vehicle_id === vehicle.id);
     list.append(createMileageCard(vehicle, entries, day, true));
-    for (const note of data.notes.filter(item => item.vehicle_id === vehicle.id && item.important)) {
+    for (const note of data.notes.filter(item => item.vehicle_id === vehicle.id && item.important && !item.archived)) {
       importantNotes++;
       const card = element('article', 'note-card important');
       card.append(
@@ -470,9 +470,16 @@ $('#show-overview').addEventListener('click', async () => {
 function renderNotes() {
   const previewCharacterLimit = 200;
   const grid = $('#notes-grid');
+  const archivedGrid = $('#archived-notes-grid');
+  const activeNotes = state.notes.filter(note => !note.archived);
+  const archivedNotes = state.notes.filter(note => note.archived);
   grid.replaceChildren();
-  $('#notes-empty').hidden = state.notes.length > 0;
+  archivedGrid.replaceChildren();
+  $('#notes-empty').hidden = activeNotes.length > 0;
+  $('#archived-notes-section').hidden = archivedNotes.length === 0;
   for (const note of state.notes) {
+    const archived = note.archived;
+    const targetGrid = archived ? archivedGrid : grid;
     const card = element('article', `note-card${note.important ? ' important' : ''}`);
     const header = element('div', 'note-card-header');
     const menu = element('details', 'note-menu');
@@ -480,24 +487,36 @@ function renderNotes() {
     toggle.setAttribute('aria-label', appText('actions2', { title: note.title }));
     toggle.title = appText('noteActions');
     const controls = element('div', 'note-actions');
-    const mark = element('button', '', appText(note.important ? 'removeImportant' : 'markImportant'));
-    mark.type = 'button';
-    mark.setAttribute('aria-label', appText('message4', { title: note.title, action: mark.textContent }));
-    mark.addEventListener('click', () => { menu.open = false; setNoteImportant(note); });
-    const edit = element('button', '', appText('edit'));
-    edit.type = 'button';
-    edit.setAttribute('aria-label', appText('edit2', { title: note.title }));
-    edit.addEventListener('click', () => { menu.open = false; openNote(note); });
-    const remove = element('button', 'danger', appText('delete'));
-    remove.type = 'button';
-    remove.setAttribute('aria-label', appText('delete2', { title: note.title }));
-    remove.addEventListener('click', () => { menu.open = false; toggle.focus(); deleteNote(note); });
+    if (archived) {
+      const restore = element('button', '', appText('restore'));
+      restore.type = 'button';
+      restore.setAttribute('aria-label', appText('restore2', { title: note.title }));
+      restore.addEventListener('click', () => { menu.open = false; setNoteArchived(note, false); });
+      const remove = element('button', 'danger', appText('deletePermanently'));
+      remove.type = 'button';
+      remove.setAttribute('aria-label', appText('deletePermanently2', { title: note.title }));
+      remove.addEventListener('click', () => { menu.open = false; toggle.focus(); deleteNote(note, true); });
+      controls.append(restore, remove);
+    } else {
+      const mark = element('button', '', appText(note.important ? 'removeImportant' : 'markImportant'));
+      mark.type = 'button';
+      mark.setAttribute('aria-label', appText('message4', { title: note.title, action: mark.textContent }));
+      mark.addEventListener('click', () => { menu.open = false; setNoteImportant(note); });
+      const edit = element('button', '', appText('edit'));
+      edit.type = 'button';
+      edit.setAttribute('aria-label', appText('edit2', { title: note.title }));
+      edit.addEventListener('click', () => { menu.open = false; openNote(note); });
+      const archive = element('button', '', appText('archiveNoteAction'));
+      archive.type = 'button';
+      archive.setAttribute('aria-label', appText('archiveNote', { title: note.title }));
+      archive.addEventListener('click', () => { menu.open = false; setNoteArchived(note, true); });
+      controls.append(mark, edit, archive);
+    }
     toggle.addEventListener('click', () => {
       if (!menu.open) {
-        for (const other of grid.querySelectorAll('.note-menu[open]')) other.open = false;
+        for (const other of targetGrid.querySelectorAll('.note-menu[open]')) other.open = false;
       }
     });
-    controls.append(mark, edit, remove);
     menu.append(toggle, controls);
     header.append(linkedText('h4', '', note.title), menu);
     card.append(header);
@@ -515,7 +534,7 @@ function renderNotes() {
       });
       card.append(readMore);
     }
-    grid.append(card);
+    targetGrid.append(card);
   }
 }
 document.addEventListener('click', event => {
@@ -825,10 +844,14 @@ async function deleteMaintenance(entry) {
   if (!confirm(appText('delete3', { title: entry.title }))) return;
   try { clearError(); store.deleteMaintenance(vehicleId, entry.id); await refreshVehicles(vehicleId); } catch (error) { showError(error.message); }
 }
-async function deleteNote(note) {
+async function deleteNote(note, permanently = false) {
   const vehicleId = state.selectedId;
-  if (!confirm(appText('deleteNote', { title: note.title }))) return;
+  if (!confirm(appText(permanently ? 'deleteNotePermanently' : 'deleteNote', { title: note.title }))) return;
   try { clearError(); store.deleteNote(vehicleId, note.id); await refreshVehicles(vehicleId); } catch (error) { showError(error.message); }
+}
+async function setNoteArchived(note, archived) {
+  const vehicleId = state.selectedId;
+  try { clearError(); store.setNoteArchived(vehicleId, note.id, archived); await refreshVehicles(vehicleId); } catch (error) { showError(error.message); }
 }
 async function setNoteImportant(note) {
   const vehicleId = state.selectedId;

@@ -36,7 +36,7 @@ Deleting a vehicle also permanently removes all associated maintenance history, 
 
 ### Notes
 
-For each vehicle, you can add separate notes in the sticky-note grid between the chart and the history. Use the three-dot menu on a note to edit or delete it or mark it as important. The marking can be removed through the same menu and is included in exports. These notes are separate from the notes in maintenance registrations.
+For each vehicle, you can add separate notes in the sticky-note grid between the chart and the history. Use the three-dot menu on a note to edit it, mark it as important, or archive it. Archived notes appear below the history on the vehicle page, where you can restore or permanently delete them. Archived notes do not appear among the dashboard's important notes. The important marking and archive status are included in exports. These notes are separate from the notes in maintenance registrations.
 
 Web addresses starting with `http://` or `https://` are clickable in notes and maintenance descriptions. They open in a new tab or window, depending on your browser settings.
 
@@ -94,11 +94,13 @@ The app automatically saves changes in local storage for **the current browser a
 - To use data on another computer: download the latest version, copy the file, and upload it there. Changes on different computers are not synchronized automatically.
 - The notification that data is stored only in this browser can be dismissed. The dismissal choice is remembered locally, and the notification reappears when you add a vehicle to an empty garage or open a backup file.
 
-New files have version `7` and contain `vehicles`, `maintenance`, `notes`, and `reminders`. Vehicles include their service interval, drivetrain, average consumption, and energy price. Files and browser data from versions `1` through `6` remain readable and receive the default 10,000 km service interval; versions `1` through `5` also receive empty default consumption and energy price values. Vehicles from versions `1` through `4` are active by default. When merging matched vehicles, the current service interval is retained. Older app versions cannot read version `7`. Reload any other open tabs after an update. Only files in this Garageboek format are supported. Browser storage may be rejected due to browser settings or storage limits; the app reports this if saving or importing fails.
+New files have version `8` and contain `vehicles`, `maintenance`, `notes`, and `reminders`. Vehicles include their service interval, drivetrain, average consumption, and energy price. Files and browser data from versions `1` through `7` remain readable; their notes are active by default. Versions `1` through `6` receive the default 10,000 km service interval; versions `1` through `5` also receive empty default consumption and energy price values. Vehicles from versions `1` through `4` are active by default. When merging matched vehicles, the current service interval is retained. Older app versions cannot read version `8`. Reload any other open tabs after an update. Only files in this Garageboek format are supported. Browser storage may be rejected due to browser settings or storage limits; the app reports this if saving or importing fails.
 
 ## Translations
 
 The text is stored in [`public/translations/`](public/translations/), with short English keys that are identical in every language. HTML uses `data-i18n` attributes for static text; JavaScript uses the shared helper in [`public/i18n.js`](public/i18n.js), for example `appText('dashboard')`. Placeholders such as `{summary}` are filled by the helper. Change translations in the locale files without changing the keys.
+
+The Android WebView loads the published website, including its translation scripts. When deploying changes to those scripts, publish the scripts first, then publish `index.html` with fresh translation cache keys; otherwise a browser may cache an old script under a new URL. Prefer an atomic deployment where available.
 
 ## Tests
 

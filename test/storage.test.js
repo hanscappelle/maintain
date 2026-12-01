@@ -27,6 +27,29 @@ test('voertuigselectie wordt apart van de gegevens onthouden', () => {
   assert.throws(() => createStore({ getItem: () => { throw new Error('Geblokkeerd'); } }).getSelectedVehicleId(), /Geblokkeerd/);
 });
 
+test('notities kunnen worden gearchiveerd, teruggezet en definitief verwijderd', () => {
+  const storage = memory(), store = createStore(storage);
+  const vehicleRecord = store.saveVehicle(null, vehicle);
+  const note = store.saveNote(vehicleRecord.id, null, { title: 'Test', content: 'Inhoud' });
+  assert.equal(note.archived, false);
+  assert.throws(() => store.setNoteArchived(vehicleRecord.id, note.id, 'true'), /archiefstatus/);
+  assert.throws(() => store.setNoteArchived(999, note.id, true), /niet gevonden/);
+  store.setNoteArchived(vehicleRecord.id, note.id, true);
+  assert.equal(createStore(storage).listNotes(vehicleRecord.id)[0].archived, true);
+  const imported = createStore(memory());
+  imported.importJson(store.exportJson());
+  assert.equal(imported.listNotes(vehicleRecord.id)[0].archived, true);
+  const invalid = JSON.parse(store.exportJson());
+  invalid.notes[0].archived = 'true';
+  assert.throws(() => imported.importJson(JSON.stringify(invalid)), /notitie/i);
+  assert.equal(imported.listNotes(vehicleRecord.id)[0].archived, true);
+  imported.setNoteArchived(vehicleRecord.id, note.id, false);
+  assert.equal(imported.listNotes(vehicleRecord.id)[0].archived, false);
+  imported.setNoteArchived(vehicleRecord.id, note.id, true);
+  imported.deleteNote(vehicleRecord.id, note.id);
+  assert.deepEqual(imported.listNotes(vehicleRecord.id), []);
+});
+
 test('laatste weergave wordt apart van voertuigselectie en back-up onthouden', () => {
   const storage = memory(), store = createStore(storage);
   assert.equal(store.getLastView(), 'vehicle');
@@ -76,7 +99,7 @@ test('verbruik en energieprijs worden per voertuig bewaard en gevalideerd', () =
   assert.equal(reloaded.energy_type, 'electric');
   assert.equal(reloaded.consumption_per_100, '18.4');
   assert.equal(reloaded.energy_price, '0.32');
-  assert.equal(JSON.parse(store.exportJson()).version, 7);
+  assert.equal(JSON.parse(store.exportJson()).version, 8);
   const partial = store.saveVehicle(v.id, { ...v, consumption_per_100: '', energy_price: '0.32' });
   assert.equal(partial.consumption_per_100, null);
   assert.equal(partial.energy_price, '0.32');
@@ -221,7 +244,7 @@ test('ongeldige en onvolledige bestanden vervangen bestaande gegevens niet', () 
   const before = store.exportJson(), data = JSON.parse(before);
   const invalid = [
     '{',
-    JSON.stringify({ ...data, version: 8 }),
+    JSON.stringify({ ...data, version: 9 }),
     JSON.stringify({ ...data, unknown: true }),
     JSON.stringify({ ...data, vehicles: [data.vehicles[0], data.vehicles[0]] }),
     JSON.stringify({ ...data, maintenance: [{ ...data.maintenance[0], vehicle_id: 999 }] }),
@@ -257,7 +280,7 @@ test('notities blijven per voertuig bewaard en worden meegestuurd in JSON', () =
   assert.deepEqual(store.read().notes.map(item => item.id), [other.id]);
 });
 
-test('versie 1 tot en met 6 worden zonder gegevensverlies gelezen als versie 7', () => {
+test('versie 1 tot en met 7 worden zonder gegevensverlies gelezen als versie 8', () => {
   const storage = memory();
   const old = { version: 1, vehicles: [{ id: 1, ...vehicle }], maintenance: [{ id: 1, vehicle_id: 1, ...entry }] };
   storage.setItem(KEY, JSON.stringify(old));
@@ -265,14 +288,14 @@ test('versie 1 tot en met 6 worden zonder gegevensverlies gelezen als versie 7',
   assert.equal(store.listMaintenance(1).length, 1);
   assert.deepEqual(store.listNotes(1), []);
   const exported = JSON.parse(store.exportJson());
-  assert.equal(exported.version, 7);
+  assert.equal(exported.version, 8);
   assert.equal(exported.vehicles[0].archived, false);
   assert.equal(exported.vehicles[0].energy_type, 'fuel');
   assert.equal(exported.vehicles[0].consumption_per_100, null);
   assert.equal(exported.vehicles[0].service_interval_km, 10000);
   assert.equal(exported.vehicles[0].name, 'Motor');
   store.saveNote(1, null, { title: 'Test', content: 'Inhoud' });
-  assert.equal(JSON.parse(storage.getItem(KEY)).version, 7);
+  assert.equal(JSON.parse(storage.getItem(KEY)).version, 8);
   const imported = createStore(memory());
   imported.importJson(JSON.stringify(old));
   assert.deepEqual(imported.listNotes(1), []);
@@ -313,6 +336,20 @@ test('versie 1 tot en met 6 worden zonder gegevensverlies gelezen als versie 7',
   assert.equal(imported.listVehicles()[0].energy_type, 'electric');
   assert.equal(imported.listVehicles()[0].consumption_per_100, '18');
   assert.equal(imported.listVehicles()[0].archived, true);
+});
+
+test('versie 7 notities krijgen bij migratie een standaard archiefstatus', () => {
+  const store = createStore(memory());
+  const v = store.saveVehicle(null, vehicle);
+  const note = store.saveNote(v.id, null, { title: 'Test', content: 'Inhoud' });
+  const data = JSON.parse(store.exportJson());
+  data.version = 7;
+  for (const item of data.notes) delete item.archived;
+  const migrated = createStore(memory());
+  migrated.importJson(JSON.stringify(data));
+  assert.equal(migrated.listNotes(v.id)[0].archived, false);
+  assert.equal(JSON.parse(migrated.exportJson()).version, 8);
+  assert.equal(note.archived, false);
 });
 
 test('archiveren en terugzetten bewaren alle gegevens en de archiefstatus in JSON', () => {
