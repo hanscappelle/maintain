@@ -4,6 +4,7 @@ let vehicleConsumptionSaveTimer = null;
 let maintenancePictureLoad = Promise.resolve();
 let maintenancePictureError = null;
 let maintenancePictureToken = 0;
+let maintenancePictureRestoreEditor = false;
 const store = garageStorage.createStore({
   getItem: key => window.localStorage.getItem(key),
   setItem: (key, value) => window.localStorage.setItem(key, value)
@@ -940,9 +941,18 @@ function updateMaintenancePicturePreview() {
 }
 function showMaintenancePicture(picture) {
   const image = $('#maintenance-picture-large');
+  const maintenanceDialog = $('#maintenance-dialog');
+  maintenancePictureRestoreEditor = maintenanceDialog.open;
+  if (maintenancePictureRestoreEditor) maintenanceDialog.close();
   image.src = picture;
   image.alt = appText('maintenancePhoto');
   $('#maintenance-picture-dialog').showModal();
+}
+function closeMaintenancePicture() {
+  $('#maintenance-picture-dialog').close();
+  $('#maintenance-picture-large').src = '';
+  if (maintenancePictureRestoreEditor) $('#maintenance-dialog').showModal();
+  maintenancePictureRestoreEditor = false;
 }
 async function compressMaintenancePicture(file) {
   if (file.size > 25 * 1024 * 1024) throw new Error(appText('photoTooLargeUpload'));
@@ -1090,6 +1100,11 @@ $('#maintenance-picture-remove').addEventListener('click', () => {
 $('#maintenance-picture-enlarge').addEventListener('click', () => {
   const picture = $('#maintenance-form [name=picture]').value;
   if (picture) showMaintenancePicture(picture);
+});
+$('#maintenance-picture-close').addEventListener('click', closeMaintenancePicture);
+$('#maintenance-picture-dialog').addEventListener('cancel', event => {
+  event.preventDefault();
+  closeMaintenancePicture();
 });
 $('#note-form').addEventListener('submit', event => {
   event.preventDefault();
