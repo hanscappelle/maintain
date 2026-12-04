@@ -164,6 +164,51 @@ function linkedText(tag, className, text) {
   }
   return node;
 }
+function checklistText(tag, className, text, updateText) {
+  const node = element(tag, className);
+  for (const [index, line] of text.split('\n').entries()) {
+    if (index) node.append(document.createTextNode('\n'));
+    const task = line.match(/^\s*(?:[-*+]\s+)?\[([ xX])\](?:\s+|$)(.*)$/);
+    if (!task) {
+      node.append(linkedText('span', '', line));
+      continue;
+    }
+    const row = element('span', 'checklist-task');
+    const checkbox = element('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = task[1].toLowerCase() === 'x';
+    checkbox.setAttribute('aria-label', task[2] || appText('workPerformed'));
+    checkbox.addEventListener('change', () => {
+      const updatedLines = text.split('\n');
+      updatedLines[index] = updatedLines[index].replace(/\[[ xX]\]/, checkbox.checked ? '[x]' : '[ ]');
+      try {
+        updateText(updatedLines.join('\n'));
+      } catch (error) {
+        checkbox.checked = !checkbox.checked;
+        showError(error.message);
+      }
+    });
+    row.append(checkbox, linkedText('span', '', task[2]));
+    node.append(row);
+  }
+  return node;
+}
+function maintenanceDescription(entry) {
+  return checklistText('span', 'notes', entry.description, description => {
+    Object.assign(entry, store.saveMaintenance(entry.vehicle_id, entry.id, {
+      ...entry,
+      description
+    }));
+  });
+}
+function noteContent(note, className = 'note-content') {
+  return checklistText('p', className, note.content, content => {
+    Object.assign(note, store.saveNote(note.vehicle_id, note.id, {
+      title: note.title,
+      content
+    }));
+  });
+}
 function action(label, className, iconPath, handler) {
   const button = element('button', className);
   button.type = 'button';
@@ -494,7 +539,7 @@ function renderOverview() {
       card.append(
         element('span', 'note-important-label', appText('important2')),
         linkedText('h4', '', note.title),
-        linkedText('p', '', note.content),
+        noteContent(note, ''),
         element('span', 'overview-note-vehicle', vehicle.name)
       );
       const noteButton = element('button', 'overview-vehicle-button', appText('viewVehicle'));
@@ -587,7 +632,7 @@ function renderNotes() {
     header.append(linkedText('h4', '', note.title), menu);
     card.append(header);
     if (note.important) card.append(element('span', 'note-important-label', appText('important2')));
-    card.append(linkedText('p', 'note-content', note.content));
+    card.append(noteContent(note));
     if (Array.from(note.content).length > previewCharacterLimit) {
       card.classList.add('truncated');
       const readMore = element('button', 'note-read-more', appText('readMore'));
@@ -627,7 +672,7 @@ function renderHistory() {
     const date = element('td', '', formatDate(entry.performed_on));
     const work = element('td');
     work.append(linkedText('strong', '', entry.title));
-    if (entry.description) work.append(linkedText('span', 'notes', entry.description));
+    if (entry.description) work.append(maintenanceDescription(entry));
     const km = element('td', '', `${formatNumber(entry.odometer)} km`);
     const cost = element('td', '', entry.cost === null ? '—' : formatCurrency(entry.cost));
     const actions = element('td');

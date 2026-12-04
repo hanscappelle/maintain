@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { runInNewContext } = require('node:vm');
+const { splitLinks } = require('../public/links');
 
 function renderNotes(contents) {
   const source = readFileSync(require.resolve('../public/app'), 'utf8');
@@ -33,7 +34,8 @@ function renderNotes(contents) {
   const calls = [];
   grid.querySelectorAll = () => [];
   archivedGrid.querySelectorAll = () => [];
-  runInNewContext(`${renderSource}\nrenderNotes();`, {
+  const helperSource = source.slice(source.indexOf('function linkedText('), source.indexOf('function action('));
+  runInNewContext(`${helperSource}\n${renderSource}\nrenderNotes();`, {
     state: { notes: contents.map((note, id) => typeof note === 'string'
       ? { id, title: `Note ${id}`, content: note, archived: false }
       : { id, title: `Note ${id}`, archived: false, ...note }) },
@@ -44,7 +46,10 @@ function renderNotes(contents) {
       '#archived-notes-section': archiveSection
     })[selector],
     element,
-    linkedText: element,
+    splitLinks,
+    document: { createTextNode: text => ({ tag: '#text', textContent: text }) },
+    store: { saveNote: (vehicleId, id, fields) => ({ vehicle_id: vehicleId, id, ...fields }) },
+    showError() {},
     appText: key => key,
     setNoteArchived: (...args) => calls.push(['archive', ...args]),
     deleteNote: (...args) => calls.push(['delete', ...args])
