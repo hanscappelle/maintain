@@ -5,7 +5,7 @@ const garageStorage = (() => {
   const SELECTION_KEY = 'garageboek.selectedVehicle';
   const VIEW_KEY = 'garageboek.lastView';
   const MAX_ID = 4294967295;
-  const empty = () => ({ version: 8, vehicles: [], maintenance: [], notes: [], reminders: [] });
+  const empty = () => ({ version: 9, vehicles: [], maintenance: [], notes: [], reminders: [] });
   const validId = id => Number.isInteger(id) && id > 0 && id <= MAX_ID;
 
   function exactKeys(value, keys) {
@@ -21,9 +21,10 @@ const garageStorage = (() => {
     const v5 = data?.version === 5 && exactKeys(data, ['version', 'vehicles', 'maintenance', 'notes', 'reminders']);
     const v6 = data?.version === 6 && exactKeys(data, ['version', 'vehicles', 'maintenance', 'notes', 'reminders']);
     const v7 = data?.version === 7 && exactKeys(data, ['version', 'vehicles', 'maintenance', 'notes', 'reminders']);
-    const current = data?.version === 8 && exactKeys(data, ['version', 'vehicles', 'maintenance', 'notes', 'reminders']);
-    if ((!legacy && !previous && !prior && !v4 && !v5 && !v6 && !v7 && !current) || !Array.isArray(data.vehicles) || !Array.isArray(data.maintenance) ||
-        (!legacy && !Array.isArray(data.notes)) || ((current || v6 || v5 || v4 || prior) && !Array.isArray(data.reminders))) {
+    const v8 = data?.version === 8 && exactKeys(data, ['version', 'vehicles', 'maintenance', 'notes', 'reminders']);
+    const current = data?.version === 9 && exactKeys(data, ['version', 'vehicles', 'maintenance', 'notes', 'reminders']);
+    if ((!legacy && !previous && !prior && !v4 && !v5 && !v6 && !v7 && !v8 && !current) || !Array.isArray(data.vehicles) || !Array.isArray(data.maintenance) ||
+        (!legacy && !Array.isArray(data.notes)) || ((current || v8 || v6 || v5 || v4 || prior) && !Array.isArray(data.reminders))) {
       throw new Error(storageText('invalidUnsupported'));
     }
     const vehicleIds = new Set(), entryIds = new Set();
@@ -32,8 +33,8 @@ const garageStorage = (() => {
       const archivedKeys = [...keys, 'archived'];
       const energyKeys = [...archivedKeys, 'energy_type', 'consumption_per_100', 'energy_price'];
       const currentKeys = [...energyKeys, 'service_interval_km'];
-      const hasServiceInterval = current || v7;
-      const hasEnergy = current || v7 || v6;
+      const hasServiceInterval = current || v8 || v7;
+      const hasEnergy = current || v8 || v7 || v6;
       const hasArchived = hasEnergy || v5;
       if (!exactKeys(item, hasServiceInterval ? currentKeys : hasEnergy ? energyKeys : v5 ? archivedKeys : keys) ||
           (hasArchived && typeof item.archived !== 'boolean') ||
@@ -53,18 +54,22 @@ const garageStorage = (() => {
       };
     });
     const maintenance = data.maintenance.map(item => {
-      if (!exactKeys(item, ['id', 'vehicle_id', 'performed_on', 'odometer', 'title', 'description', 'cost']) ||
+      const keys = ['id', 'vehicle_id', 'performed_on', 'odometer', 'title', 'description'];
+      if (current) keys.push('picture');
+      keys.push('cost');
+      if (!exactKeys(item, keys) ||
           !validId(item.id) || entryIds.has(item.id) || !vehicleIds.has(item.vehicle_id) ||
-          typeof item.description !== 'string' || (item.cost !== null && typeof item.cost !== 'string' && typeof item.cost !== 'number')) {
+          typeof item.description !== 'string' || (current && typeof item.picture !== 'string') ||
+          (item.cost !== null && typeof item.cost !== 'string' && typeof item.cost !== 'number')) {
         throw new Error(storageText('invalidMaintenanceEntry'));
       }
       entryIds.add(item.id);
-      return { id: item.id, vehicle_id: item.vehicle_id, ...validator.maintenance(item) };
+      return { id: item.id, vehicle_id: item.vehicle_id, ...validator.maintenance({ ...item, picture: current ? item.picture : '' }) };
     });
     const noteIds = new Set();
     const notes = (legacy ? [] : data.notes).map(item => {
-      const hasImportant = current || v7 || v6 || v5 || v4;
-      const hasArchived = current;
+      const hasImportant = current || v8 || v7 || v6 || v5 || v4;
+      const hasArchived = current || v8;
       const keys = ['id', 'vehicle_id', 'title', 'content'];
       if (hasImportant) keys.push('important');
       if (hasArchived) keys.push('archived');
@@ -83,7 +88,7 @@ const garageStorage = (() => {
       };
     });
     const reminderIds = new Set();
-    const reminders = (current || v7 || v6 || v5 || v4 || prior ? data.reminders : []).map(item => {
+    const reminders = (current || v8 || v7 || v6 || v5 || v4 || prior ? data.reminders : []).map(item => {
       if (!exactKeys(item, ['id', 'vehicle_id', 'title', 'due_date', 'due_odometer']) ||
           !validId(item.id) || reminderIds.has(item.id) || !vehicleIds.has(item.vehicle_id) ||
           (item.due_date !== null && typeof item.due_date !== 'string') ||
@@ -93,7 +98,7 @@ const garageStorage = (() => {
       reminderIds.add(item.id);
       return { id: item.id, vehicle_id: item.vehicle_id, ...validator.reminder(item) };
     });
-    return { version: 8, vehicles, maintenance, notes, reminders };
+    return { version: 9, vehicles, maintenance, notes, reminders };
   }
 
   function parse(json) {
@@ -158,7 +163,9 @@ const garageStorage = (() => {
     const withVehicle = item => ({ ...item, vehicle_id: vehicleIds.get(item.vehicle_id) });
     mergeItems(current.maintenance, incoming.maintenance,
       item => JSON.stringify([item.vehicle_id, item.performed_on, item.odometer, item.title]),
-      ['description'], withVehicle);
+      ['description'], withVehicle, (source, target) => {
+        if (!target.picture && source.picture) target.picture = source.picture;
+      });
     mergeItems(current.notes, incoming.notes,
       item => JSON.stringify([item.vehicle_id, item.title]), ['content'], withVehicle);
     mergeItems(current.reminders, incoming.reminders,
@@ -333,14 +340,16 @@ const garageStorage = (() => {
         write(data);
       },
       saveMaintenance(vehicleId, id, input) {
-        const data = read(), fields = validator.maintenance(input);
+        const data = read();
         findVehicle(data, vehicleId);
         let entry;
         if (id === null) {
+          const fields = validator.maintenance(input);
           entry = { id: nextId(data.maintenance), vehicle_id: vehicleId, ...fields };
           data.maintenance.push(entry);
         } else {
           entry = findEntry(data, vehicleId, id);
+          const fields = validator.maintenance({ ...entry, ...input });
           Object.assign(entry, fields);
         }
         write(data);

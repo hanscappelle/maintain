@@ -1,4 +1,5 @@
 const validationText = typeof module !== 'undefined' ? require('./i18n').create('nl').t : garageI18n.t;
+const MAX_PICTURE_LENGTH = 280000;
 
 function text(value, name, maxLength, required = false) {
   if (typeof value !== 'string') throw new Error(validationText('mustText', { name }));
@@ -61,6 +62,21 @@ function validateOdometer(rawOdometer) {
   return odometer;
 }
 
+function picture(value) {
+  if (value === undefined || value === null || value === '') return '';
+  const prefix = 'data:image/jpeg;base64,';
+  if (typeof value !== 'string' || value.length > MAX_PICTURE_LENGTH || !value.startsWith(prefix) ||
+      !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value.slice(prefix.length))) {
+    throw new Error(validationText('invalidPicture'));
+  }
+  const encoded = value.slice(prefix.length);
+  const padding = encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0;
+  if (!encoded || Math.floor(encoded.length * 3 / 4) - padding > 200 * 1024) {
+    throw new Error(validationText('invalidPicture'));
+  }
+  return value;
+}
+
 function maintenance(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error(validationText('invalidMaintenance'));
   const date = validateDate(input.performed_on);
@@ -76,6 +92,7 @@ function maintenance(input) {
     odometer,
     title: text(input.title, validationText('workPerformed'), 160, true),
     description: text(input.description ?? '', validationText('notes'), 65535),
+    picture: picture(input.picture),
     cost
   };
 }

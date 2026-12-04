@@ -8,16 +8,20 @@ const i18n = require('../public/i18n');
 function setup(locale = 'en') {
   const values = new Map();
   const store = createStore({ getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) });
-  const fields = Object.fromEntries(['performed_on', 'odometer', 'title', 'description', 'cost'].map(name => [name, { value: '' }]));
+  const fields = Object.fromEntries(['performed_on', 'odometer', 'title', 'description', 'cost', 'picture'].map(name => [name, { value: '' }]));
   const form = {
     elements: { namedItem: name => fields[name] },
     reset() { for (const field of Object.values(fields)) field.value = ''; },
     querySelector() { return null; }
   };
-  const title = {}, hint = {}, dialog = { showModal() { this.open = true; } };
+  const title = {}, hint = {}, pictureError = {}, picturePreview = {}, thumbnail = {};
+  const dialog = { showModal() { this.open = true; } };
   const state = { entries: [], editingEntry: null };
   const context = {
     state, appText: i18n.create(locale).t,
+    maintenancePictureToken: 0,
+    maintenancePictureLoad: Promise.resolve(),
+    maintenancePictureError: null,
     formatNumber: value => new Intl.NumberFormat(locale).format(value),
     formatDate: value => value,
     today: () => '2026-12-01',
@@ -25,6 +29,10 @@ function setup(locale = 'en') {
       '#maintenance-form': form,
       '#maintenance-dialog-title': title,
       '#maintenance-odometer-hint': hint,
+      '#maintenance-picture-error': pictureError,
+      '#maintenance-picture-preview': picturePreview,
+      '#maintenance-picture-thumbnail': thumbnail,
+      '#maintenance-form [name=picture]': fields.picture,
       '#maintenance-dialog': dialog
     })[selector]
   };
@@ -75,4 +83,38 @@ test('mileage hint is localized and updates when the selected vehicle changes', 
   state.entries = [{ id: 2, performed_on: '2025-01-01', odometer: 50 }];
   context.openMaintenance();
   assert.equal(hint.textContent, 'Laatste stand: 50 km (2025-01-01)');
+});
+
+test('editing maintenance shows its saved photo thumbnail', () => {
+  const { store, context, fields, state } = setup();
+  const vehicle = store.saveVehicle(null, { name: 'Car', type: 'Auto', make: '', model: '', license_plate: '' });
+  const picture = 'data:image/jpeg;base64,/9j/2Q==';
+  const entry = store.saveMaintenance(vehicle.id, null, {
+    performed_on: '2026-01-01', odometer: '10', title: 'Service', description: '', cost: '', picture
+  });
+  state.entries = [entry];
+
+  context.openMaintenance(entry);
+
+  assert.equal(fields.picture.value, picture);
+  assert.equal(context.$('#maintenance-picture-preview').hidden, false);
+  assert.equal(context.$('#maintenance-picture-thumbnail').src, picture);
+});
+
+test('opening another maintenance record without a photo clears the previous preview', () => {
+  const { store, context, state } = setup();
+  const vehicle = store.saveVehicle(null, { name: 'Car', type: 'Auto', make: '', model: '', license_plate: '' });
+  const withPicture = store.saveMaintenance(vehicle.id, null, {
+    performed_on: '2026-01-01', odometer: '10', title: 'Service', description: '', cost: '',
+    picture: 'data:image/jpeg;base64,/9j/2Q=='
+  });
+  const withoutPicture = store.saveMaintenance(vehicle.id, null, {
+    performed_on: '2026-01-02', odometer: '11', title: 'Inspection', description: '', cost: ''
+  });
+
+  context.openMaintenance(withPicture);
+  context.openMaintenance(withoutPicture);
+
+  assert.equal(context.$('#maintenance-picture-preview').hidden, true);
+  assert.equal(context.$('#maintenance-picture-thumbnail').src, '');
 });

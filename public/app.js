@@ -1,6 +1,9 @@
 const appText = garageI18n.t;
 const state = { vehicles: [], selectedId: null, entries: [], notes: [], reminders: [], editingVehicle: null, editingEntry: null, editingNote: null, editingReminder: null, showingOverview: false, loadToken: 0 };
 let vehicleConsumptionSaveTimer = null;
+let maintenancePictureLoad = Promise.resolve();
+let maintenancePictureError = null;
+let maintenancePictureToken = 0;
 const store = garageStorage.createStore({
   getItem: key => window.localStorage.getItem(key),
   setItem: (key, value) => window.localStorage.setItem(key, value)
@@ -673,6 +676,17 @@ function renderHistory() {
     const work = element('td');
     work.append(linkedText('strong', '', entry.title));
     if (entry.description) work.append(maintenanceDescription(entry));
+    if (entry.picture) {
+      const picture = element('button', 'maintenance-picture');
+      picture.type = 'button';
+      picture.setAttribute('aria-label', appText('enlargePhoto'));
+      const image = element('img');
+      image.src = entry.picture;
+      image.alt = '';
+      picture.append(image);
+      picture.addEventListener('click', () => showMaintenancePicture(entry.picture));
+      work.append(picture);
+    }
     const km = element('td', '', `${formatNumber(entry.odometer)} km`);
     const cost = element('td', '', entry.cost === null ? '—' : formatCurrency(entry.cost));
     const actions = element('td');
@@ -903,6 +917,12 @@ function openMaintenance(entry = null) {
   state.editingEntry = entry?.id ?? null;
   $('#maintenance-dialog-title').textContent = appText(entry ? 'editMaintenance' : 'addMaintenance');
   fillForm($('#maintenance-form'), entry || { performed_on: today() });
+  maintenancePictureToken++;
+  maintenancePictureLoad = Promise.resolve();
+  maintenancePictureError = null;
+  $('#maintenance-picture-error').textContent = '';
+  $('#maintenance-picture-error').hidden = true;
+  updateMaintenancePicturePreview();
   const latest = entry ? null : state.entries[0];
   const hint = $('#maintenance-odometer-hint');
   hint.hidden = !latest;
@@ -910,6 +930,51 @@ function openMaintenance(entry = null) {
     ? appText('readingKm2', { odometer: formatNumber(latest.odometer), date: formatDate(latest.performed_on) })
     : '';
   $('#maintenance-dialog').showModal();
+}
+function updateMaintenancePicturePreview() {
+  const picture = $('#maintenance-form [name=picture]').value;
+  const preview = $('#maintenance-picture-preview');
+  const thumbnail = $('#maintenance-picture-thumbnail');
+  preview.hidden = !picture;
+  thumbnail.src = picture;
+}
+function showMaintenancePicture(picture) {
+  const image = $('#maintenance-picture-large');
+  image.src = picture;
+  image.alt = appText('maintenancePhoto');
+  $('#maintenance-picture-dialog').showModal();
+}
+async function compressMaintenancePicture(file) {
+  if (file.size > 25 * 1024 * 1024) throw new Error(appText('photoTooLargeUpload'));
+  if (file.type && !file.type.startsWith('image/')) throw new Error(appText('invalidPicture'));
+  const url = URL.createObjectURL(file);
+  try {
+    const image = await new Promise((resolve, reject) => {
+      const loaded = new Image();
+      loaded.onload = () => resolve(loaded);
+      loaded.onerror = () => reject(new Error(appText('photoReadError')));
+      loaded.src = url;
+    });
+    if (!image.naturalWidth || !image.naturalHeight) throw new Error(appText('photoReadError'));
+    const maxDimension = 1280;
+    let scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error(appText('photoReadError'));
+    for (let attempt = 0; attempt < 6; attempt++) {
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const picture = canvas.toDataURL('image/jpeg', 0.72);
+      const encoded = picture.slice(picture.indexOf(',') + 1);
+      const padding = encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0;
+      if (picture.startsWith('data:image/jpeg;base64,') && Math.floor(encoded.length * 3 / 4) - padding <= 200 * 1024) return picture;
+      scale *= 0.8;
+    }
+    throw new Error(appText('photoCompressFailed'));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 function openNote(note = null) {
   state.editingNote = note?.id ?? null;
@@ -935,7 +1000,7 @@ async function submitForm(form, save, dialog, afterSave) {
   button.disabled = true;
   try {
     clearError();
-    const result = save(Object.fromEntries(new FormData(form)));
+    const result = await save(Object.fromEntries(new FormData(form)));
     if (dialog) dialog.close();
     await afterSave(result);
   } catch (error) {
@@ -986,7 +1051,45 @@ $('#vehicle-consumption-form [name=energy_price]').addEventListener('change', ()
 $('#maintenance-form').addEventListener('submit', event => {
   event.preventDefault();
   const vehicleId = state.selectedId, id = state.editingEntry;
-  submitForm(event.currentTarget, data => store.saveMaintenance(vehicleId, id, data), $('#maintenance-dialog'), () => refreshVehicles(vehicleId));
+  submitForm(event.currentTarget, async data => {
+    await maintenancePictureLoad;
+    if (maintenancePictureError) throw maintenancePictureError;
+    data.picture = $('#maintenance-form [name=picture]').value;
+    return store.saveMaintenance(vehicleId, id, data);
+  }, $('#maintenance-dialog'), () => refreshVehicles(vehicleId));
+});
+$('#maintenance-picture-file').addEventListener('change', event => {
+  const file = event.currentTarget.files[0];
+  if (!file) return;
+  const token = ++maintenancePictureToken;
+  maintenancePictureError = null;
+  $('#maintenance-picture-error').textContent = '';
+  $('#maintenance-picture-error').hidden = true;
+  maintenancePictureLoad = compressMaintenancePicture(file).then(picture => {
+    if (token !== maintenancePictureToken) return;
+    $('#maintenance-form [name=picture]').value = picture;
+    updateMaintenancePicturePreview();
+  }, error => {
+    if (token !== maintenancePictureToken) return;
+    maintenancePictureError = error;
+    $('#maintenance-picture-file').value = '';
+    $('#maintenance-picture-error').textContent = error.message;
+    $('#maintenance-picture-error').hidden = false;
+  });
+});
+$('#maintenance-picture-remove').addEventListener('click', () => {
+  maintenancePictureToken++;
+  maintenancePictureLoad = Promise.resolve();
+  maintenancePictureError = null;
+  $('#maintenance-picture-file').value = '';
+  $('#maintenance-form [name=picture]').value = '';
+  $('#maintenance-picture-error').textContent = '';
+  $('#maintenance-picture-error').hidden = true;
+  updateMaintenancePicturePreview();
+});
+$('#maintenance-picture-enlarge').addEventListener('click', () => {
+  const picture = $('#maintenance-form [name=picture]').value;
+  if (picture) showMaintenancePicture(picture);
 });
 $('#note-form').addEventListener('submit', event => {
   event.preventDefault();

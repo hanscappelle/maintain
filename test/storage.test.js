@@ -87,6 +87,43 @@ test('bewaren, bewerken, sorteren en verwijderen over herladen heen', () => {
   assert.equal(reloaded.read().maintenance[0].vehicle_id, other.id);
 });
 
+test('onderhoudsfoto wordt gevalideerd, bewaard en meegenomen in JSON', () => {
+  const storage = memory(), store = createStore(storage);
+  const v = store.saveVehicle(null, vehicle);
+  const picture = 'data:image/jpeg;base64,/9j/2Q==';
+  const saved = store.saveMaintenance(v.id, null, { ...entry, picture });
+  assert.equal(saved.picture, picture);
+  assert.equal(JSON.parse(store.exportJson()).maintenance[0].picture, picture);
+
+  const reloaded = createStore(storage);
+  const edited = reloaded.saveMaintenance(v.id, saved.id, { ...entry, title: 'Remmen' });
+  assert.equal(edited.picture, picture);
+  const imported = createStore(memory());
+  imported.importJson(reloaded.exportJson());
+  assert.equal(imported.listMaintenance(v.id)[0].picture, picture);
+
+  assert.throws(() => store.saveMaintenance(v.id, null, { ...entry, picture: 'data:image/png;base64,AAAA' }), /foto/i);
+  const oversizedPicture = `data:image/jpeg;base64,${Buffer.alloc(200 * 1024 + 1).toString('base64')}`;
+  assert.throws(() => store.saveMaintenance(v.id, null, { ...entry, picture: oversizedPicture }), /foto/i);
+  assert.throws(() => store.saveMaintenance(v.id, null, { ...entry, picture: `data:image/jpeg;base64,${'A'.repeat(450000)}` }), /foto/i);
+});
+
+test('samenvoegen vult een ontbrekende onderhoudsfoto aan maar behoudt de huidige foto', () => {
+  const current = createStore(memory()), incoming = createStore(memory());
+  const currentVehicle = current.saveVehicle(null, vehicle);
+  const incomingVehicle = incoming.saveVehicle(null, vehicle);
+  current.saveMaintenance(currentVehicle.id, null, entry);
+  const firstPicture = 'data:image/jpeg;base64,/9j/2Q==';
+  incoming.saveMaintenance(incomingVehicle.id, null, { ...entry, picture: firstPicture });
+
+  current.mergeJson(incoming.exportJson());
+  assert.equal(current.listMaintenance(currentVehicle.id)[0].picture, firstPicture);
+
+  incoming.saveMaintenance(incomingVehicle.id, 1, { ...entry, picture: 'data:image/jpeg;base64,/9j/4Q==' });
+  current.mergeJson(incoming.exportJson());
+  assert.equal(current.listMaintenance(currentVehicle.id)[0].picture, firstPicture);
+});
+
 test('verbruik en energieprijs worden per voertuig bewaard en gevalideerd', () => {
   const storage = memory(), store = createStore(storage);
   const v = store.saveVehicle(null, {
@@ -99,7 +136,7 @@ test('verbruik en energieprijs worden per voertuig bewaard en gevalideerd', () =
   assert.equal(reloaded.energy_type, 'electric');
   assert.equal(reloaded.consumption_per_100, '18.4');
   assert.equal(reloaded.energy_price, '0.32');
-  assert.equal(JSON.parse(store.exportJson()).version, 8);
+  assert.equal(JSON.parse(store.exportJson()).version, 9);
   const partial = store.saveVehicle(v.id, { ...v, consumption_per_100: '', energy_price: '0.32' });
   assert.equal(partial.consumption_per_100, null);
   assert.equal(partial.energy_price, '0.32');
@@ -244,7 +281,7 @@ test('ongeldige en onvolledige bestanden vervangen bestaande gegevens niet', () 
   const before = store.exportJson(), data = JSON.parse(before);
   const invalid = [
     '{',
-    JSON.stringify({ ...data, version: 9 }),
+    JSON.stringify({ ...data, version: 10 }),
     JSON.stringify({ ...data, unknown: true }),
     JSON.stringify({ ...data, vehicles: [data.vehicles[0], data.vehicles[0]] }),
     JSON.stringify({ ...data, maintenance: [{ ...data.maintenance[0], vehicle_id: 999 }] }),
@@ -280,7 +317,7 @@ test('notities blijven per voertuig bewaard en worden meegestuurd in JSON', () =
   assert.deepEqual(store.read().notes.map(item => item.id), [other.id]);
 });
 
-test('versie 1 tot en met 7 worden zonder gegevensverlies gelezen als versie 8', () => {
+test('versie 1 tot en met 8 worden zonder gegevensverlies gelezen als versie 9', () => {
   const storage = memory();
   const old = { version: 1, vehicles: [{ id: 1, ...vehicle }], maintenance: [{ id: 1, vehicle_id: 1, ...entry }] };
   storage.setItem(KEY, JSON.stringify(old));
@@ -288,14 +325,15 @@ test('versie 1 tot en met 7 worden zonder gegevensverlies gelezen als versie 8',
   assert.equal(store.listMaintenance(1).length, 1);
   assert.deepEqual(store.listNotes(1), []);
   const exported = JSON.parse(store.exportJson());
-  assert.equal(exported.version, 8);
+  assert.equal(exported.version, 9);
+  assert.equal(exported.maintenance[0].picture, '');
   assert.equal(exported.vehicles[0].archived, false);
   assert.equal(exported.vehicles[0].energy_type, 'fuel');
   assert.equal(exported.vehicles[0].consumption_per_100, null);
   assert.equal(exported.vehicles[0].service_interval_km, 10000);
   assert.equal(exported.vehicles[0].name, 'Motor');
   store.saveNote(1, null, { title: 'Test', content: 'Inhoud' });
-  assert.equal(JSON.parse(storage.getItem(KEY)).version, 8);
+  assert.equal(JSON.parse(storage.getItem(KEY)).version, 9);
   const imported = createStore(memory());
   imported.importJson(JSON.stringify(old));
   assert.deepEqual(imported.listNotes(1), []);
@@ -309,6 +347,14 @@ test('versie 1 tot en met 7 worden zonder gegevensverlies gelezen als versie 8',
   imported.importJson(JSON.stringify(oldV3));
   assert.equal(imported.listNotes(1)[0].important, false);
   assert.equal(imported.listReminders(1)[0].title, 'Olie');
+
+  const version8 = JSON.parse(store.exportJson());
+  version8.version = 8;
+  for (const item of version8.maintenance) delete item.picture;
+  const migratedV8 = createStore(memory());
+  migratedV8.importJson(JSON.stringify(version8));
+  assert.equal(migratedV8.listMaintenance(1)[0].picture, '');
+  assert.equal(JSON.parse(migratedV8.exportJson()).version, 9);
   const oldV4 = { ...oldV3, version: 4, notes: [{ ...oldV2.notes[0], important: true }] };
   imported.importJson(JSON.stringify(oldV4));
   assert.equal(imported.listVehicles()[0].archived, false);
@@ -348,7 +394,7 @@ test('versie 7 notities krijgen bij migratie een standaard archiefstatus', () =>
   const migrated = createStore(memory());
   migrated.importJson(JSON.stringify(data));
   assert.equal(migrated.listNotes(v.id)[0].archived, false);
-  assert.equal(JSON.parse(migrated.exportJson()).version, 8);
+  assert.equal(JSON.parse(migrated.exportJson()).version, 9);
   assert.equal(note.archived, false);
 });
 

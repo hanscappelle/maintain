@@ -32,13 +32,15 @@ function renderNotes(contents) {
   const empty = element('p');
   const archiveSection = element('section');
   const calls = [];
+  const saves = [];
+  const state = { notes: contents.map((note, id) => typeof note === 'string'
+    ? { id, title: `Note ${id}`, content: note, archived: false }
+    : { id, title: `Note ${id}`, archived: false, ...note }) };
   grid.querySelectorAll = () => [];
   archivedGrid.querySelectorAll = () => [];
   const helperSource = source.slice(source.indexOf('function linkedText('), source.indexOf('function action('));
   runInNewContext(`${helperSource}\n${renderSource}\nrenderNotes();`, {
-    state: { notes: contents.map((note, id) => typeof note === 'string'
-      ? { id, title: `Note ${id}`, content: note, archived: false }
-      : { id, title: `Note ${id}`, archived: false, ...note }) },
+    state,
     $: selector => ({
       '#notes-grid': grid,
       '#archived-notes-grid': archivedGrid,
@@ -48,13 +50,16 @@ function renderNotes(contents) {
     element,
     splitLinks,
     document: { createTextNode: text => ({ tag: '#text', textContent: text }) },
-    store: { saveNote: (vehicleId, id, fields) => ({ vehicle_id: vehicleId, id, ...fields }) },
+    store: { saveNote: (vehicleId, id, fields) => {
+      saves.push([vehicleId, id, fields]);
+      return { vehicle_id: vehicleId, id, ...fields };
+    } },
     showError() {},
     appText: key => key,
     setNoteArchived: (...args) => calls.push(['archive', ...args]),
     deleteNote: (...args) => calls.push(['delete', ...args])
   });
-  return { grid, archivedGrid, empty, archiveSection, calls };
+  return { grid, archivedGrid, empty, archiveSection, calls, saves, state };
 }
 
 test('read more is shown only above 200 characters, even before the dashboard is visible', () => {
@@ -106,6 +111,25 @@ test('active and archived notes render separately with archive, restore, and per
   deleteAction.handlers.click();
   assert.equal(calls[2][0], 'delete');
   assert.equal(calls[2][2], true);
+});
+
+test('note checkboxes are interactive and save the updated checklist text', () => {
+  const app = renderNotes([{
+    title: 'Checklist', vehicle_id: 7, content: '- [ ] Replace filter\n[x] Check brakes'
+  }]);
+  const noteText = app.grid.children[0].children[1];
+  const checkbox = noteText.children[0].children[0];
+
+  assert.equal(checkbox.checked, false);
+  assert.equal(checkbox.disabled, undefined);
+  checkbox.checked = true;
+  checkbox.handlers.change();
+
+  assert.equal(app.state.notes[0].content, '- [x] Replace filter\n[x] Check brakes');
+  assert.equal(app.saves.length, 1);
+  assert.equal(app.saves[0][0], 7);
+  assert.equal(app.saves[0][1], 0);
+  assert.equal(app.saves[0][2].content, app.state.notes[0].content);
 });
 
 test('archived notes panel is the last section of the vehicle dashboard, after history', () => {
