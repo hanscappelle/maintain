@@ -944,9 +944,12 @@ function showMaintenancePicture(picture) {
   const maintenanceDialog = $('#maintenance-dialog');
   maintenancePictureRestoreEditor = maintenanceDialog.open;
   if (maintenancePictureRestoreEditor) maintenanceDialog.close();
-  image.src = picture;
   image.alt = appText('maintenancePhoto');
-  $('#maintenance-picture-dialog').showModal();
+  const pictureDialog = $('#maintenance-picture-dialog');
+  pictureDialog.showModal();
+  requestAnimationFrame(() => {
+    if (pictureDialog.open) image.src = picture;
+  });
 }
 function closeMaintenancePicture() {
   $('#maintenance-picture-dialog').close();
