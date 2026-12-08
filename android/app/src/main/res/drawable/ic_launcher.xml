@@ -7,10 +7,12 @@
         android:fillColor="@color/launcher_background"
         android:pathData="M24,0 L84,0 Q108,0 108,24 L108,84 Q108,108 84,108 L24,108 Q0,108 0,84 L0,24 Q0,0 24,0 Z" />
     <group
-        android:pivotX="54"
-        android:pivotY="54"
-        android:scaleX="0.8"
-        android:scaleY="0.8">
+        android:pivotX="51"
+        android:pivotY="53"
+        android:scaleX="0.7"
+        android:scaleY="0.7"
+        android:translateX="3"
+        android:translateY="1">
         <path
             android:fillColor="#FFFFFF"
             android:pathData="M85,53 A34,34 0 1,1 17,53 A34,34 0 1,1 85,53 Z" />
