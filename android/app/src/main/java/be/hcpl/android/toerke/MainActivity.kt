@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.net.Uri
 import android.net.http.SslError
@@ -51,10 +52,13 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(246, 247, 242)
-        window.navigationBarColor = Color.rgb(246, 247, 242)
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or
-            View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        val isDark = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
+        val backgroundColor = if (isDark) Color.rgb(21, 26, 23) else Color.rgb(246, 247, 242)
+        window.statusBarColor = backgroundColor
+        window.navigationBarColor = backgroundColor
+        window.decorView.systemUiVisibility = if (isDark) 0 else
+            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
 
         webView = WebView(this)
         webView.settings.apply {
@@ -87,9 +91,9 @@ class MainActivity : Activity() {
             max = 100
             isIndeterminate = false
         }
-        errorView = createErrorView()
+        errorView = createErrorView(isDark, backgroundColor)
         val root = FrameLayout(this).apply {
-            setBackgroundColor(Color.rgb(246, 247, 242))
+            setBackgroundColor(backgroundColor)
             addView(swipeRefresh, FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
@@ -194,11 +198,11 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    private fun createErrorView(): View {
+    private fun createErrorView(isDark: Boolean, backgroundColor: Int): View {
         val message = TextView(this).apply {
             text = "De website is tijdelijk niet bereikbaar. Controleer je internetverbinding en probeer het opnieuw."
             textSize = 16f
-            setTextColor(Color.rgb(52, 61, 52))
+            setTextColor(if (isDark) Color.rgb(227, 233, 227) else Color.rgb(52, 61, 52))
             gravity = Gravity.CENTER
         }
         val retry = Button(this).apply {
@@ -212,7 +216,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(32), dp(24), dp(32), dp(24))
-            setBackgroundColor(Color.rgb(246, 247, 242))
+            setBackgroundColor(backgroundColor)
             addView(message, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT

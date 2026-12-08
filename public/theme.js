@@ -1,5 +1,11 @@
 const themeToggle = document.querySelector('#theme-toggle');
 const themeIcon = themeToggle.querySelector('[aria-hidden="true"]');
+const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+let hasThemeOverride = false;
+try {
+  const savedTheme = window.localStorage.getItem('garageboek-theme');
+  hasThemeOverride = savedTheme === 'dark' || savedTheme === 'light';
+} catch {}
 
 function setTheme(theme) {
   const isDark = theme === 'dark';
@@ -14,8 +20,13 @@ function setTheme(theme) {
 
 setTheme(document.documentElement.dataset.theme);
 
+systemTheme.addEventListener('change', event => {
+  if (!hasThemeOverride) setTheme(event.matches ? 'dark' : 'light');
+});
+
 themeToggle.addEventListener('click', () => {
   const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   setTheme(theme);
-  window.localStorage.setItem('garageboek-theme', theme);
+  hasThemeOverride = true;
+  try { window.localStorage.setItem('garageboek-theme', theme); } catch {}
 });

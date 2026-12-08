@@ -20,7 +20,7 @@ You can export the data and import it again to keep it yourself. Do this regular
 
 ### Text and translations
 
-The web interface is available in Dutch, English, and French. English is the default language; you can change the language in the header.
+The web interface is available in Dutch, English, and French. English is the default language; you can change the language in the header. The appearance follows the system light or dark preference until you choose a mode with the theme button; that choice is saved in browser storage.
 
 ### Creating and managing vehicles
 
